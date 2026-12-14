@@ -24,6 +24,7 @@
 
 /* ISO library headers */
 #include <limits.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -493,12 +494,12 @@ static void test8(ReaderType const rtype)
 {
   /* Read one */
   Reader r;
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   make_file(rtype, expected, sizeof(expected[0]), ARRAY_SIZE(expected));
 
   init_reader(rtype, &r);
 
-  int buf[ARRAY_SIZE(expected) + 1];
+  int32_t buf[ARRAY_SIZE(expected) + 1];
   for (size_t n = 0; n < ARRAY_SIZE(buf); ++n) {
     buf[n] = Marker;
   }
@@ -534,12 +535,12 @@ static void test9(ReaderType const rtype)
 {
   /* Read multiple */
   Reader r;
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   make_file(rtype, expected, sizeof(expected[0]), ARRAY_SIZE(expected));
 
   init_reader(rtype, &r);
 
-  int buf[ARRAY_SIZE(expected) + 1];
+  int32_t buf[ARRAY_SIZE(expected) + 1];
   for (size_t n = 0; n < ARRAY_SIZE(buf); ++n) {
     buf[n] = Marker;
   }
@@ -574,12 +575,12 @@ static void test10(ReaderType const rtype)
 {
   /* Read zero */
   Reader r;
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   make_file(rtype, expected, sizeof(expected[0]), ARRAY_SIZE(expected));
 
   init_reader(rtype, &r);
 
-  int buf[ARRAY_SIZE(expected) + 1];
+  int32_t buf[ARRAY_SIZE(expected) + 1];
   for (size_t n = 0; n < ARRAY_SIZE(buf); ++n) {
     buf[n] = Marker;
   }
@@ -604,12 +605,12 @@ static void test11(ReaderType const rtype)
 {
   /* Read zero size */
   Reader r;
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   make_file(rtype, expected, sizeof(expected[0]), ARRAY_SIZE(expected));
 
   init_reader(rtype, &r);
 
-  int buf[ARRAY_SIZE(expected) + 1];
+  int32_t buf[ARRAY_SIZE(expected) + 1];
   for (size_t n = 0; n < ARRAY_SIZE(buf); ++n) {
     buf[n] = Marker;
   }
@@ -634,12 +635,12 @@ static void test12(ReaderType const rtype)
 {
   /* Read past EOF */
   Reader r;
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   make_file(rtype, expected, sizeof(expected[0]), ARRAY_SIZE(expected));
 
   init_reader(rtype, &r);
 
-  int buf[ARRAY_SIZE(expected) + 1];
+  int32_t buf[ARRAY_SIZE(expected) + 1];
   for (size_t n = 0; n < ARRAY_SIZE(buf); ++n) {
     buf[n] = Marker;
   }
@@ -664,12 +665,12 @@ static void test13(ReaderType const rtype)
 {
   /* Read partial */
   Reader r;
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   make_file(rtype, expected, sizeof(expected) - 1, 1);
 
   init_reader(rtype, &r);
 
-  int buf[ARRAY_SIZE(expected) + 1];
+  int32_t buf[ARRAY_SIZE(expected) + 1];
   for (size_t n = 0; n < ARRAY_SIZE(buf); ++n) {
     buf[n] = Marker;
   }
@@ -695,10 +696,10 @@ static void test14(ReaderType const rtype)
 {
   /* Read fail recovery */
   unsigned long limit;
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   make_file(rtype, expected, sizeof(expected[0]), ARRAY_SIZE(expected));
 
-  int buf[ARRAY_SIZE(expected) + 1];
+  int32_t buf[ARRAY_SIZE(expected) + 1];
   for (size_t n = 0; n < ARRAY_SIZE(buf); ++n) {
     buf[n] = Marker;
   }

@@ -640,7 +640,7 @@ static void test5(WriterType const wtype)
 static void test8(WriterType const wtype)
 {
   /* Write one */
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   int handle;
   {
     Writer w;
@@ -657,7 +657,7 @@ static void test8(WriterType const wtype)
   close_file(wtype, handle);
 
   if (!discards_writes(wtype)) {
-    int buf[ARRAY_SIZE(expected)];
+    int32_t buf[ARRAY_SIZE(expected)];
     read_file(wtype, buf, sizeof(buf[0]), ARRAY_SIZE(buf), handle);
     delete_file(wtype, handle);
 
@@ -667,7 +667,7 @@ static void test8(WriterType const wtype)
   }
 }
 
-static void write_mul(WriterType const wtype, const int *const expected,
+static void write_mul(WriterType const wtype, const int32_t *const expected,
                       size_t const nelems, size_t min_size)
 {
   int handle;
@@ -698,7 +698,7 @@ static void write_mul(WriterType const wtype, const int *const expected,
       min_size = nelems;
     }
 
-    int buf[4 + TailLen];
+    int32_t buf[4 + TailLen];
     assert(min_size <= ARRAY_SIZE(buf));
     assert(nelems <= ARRAY_SIZE(buf));
     read_file(wtype, buf, sizeof(buf[0]), min_size > nelems ? min_size : nelems,
@@ -718,14 +718,14 @@ static void write_mul(WriterType const wtype, const int *const expected,
 static void test9(WriterType const wtype)
 {
   /* Write multiple */
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   write_mul(wtype, expected, ARRAY_SIZE(expected), ARRAY_SIZE(expected));
 }
 
 static void test10(WriterType const wtype)
 {
   /* Write zero */
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   int handle;
   {
     Writer w;
@@ -741,7 +741,7 @@ static void test10(WriterType const wtype)
   }
   close_file(wtype, handle);
 
-  int buf[ARRAY_SIZE(expected)];
+  int32_t buf[ARRAY_SIZE(expected)];
   read_file(wtype, buf, sizeof(buf[0]), 0, handle);
   delete_file(wtype, handle);
 }
@@ -749,7 +749,7 @@ static void test10(WriterType const wtype)
 static void test11(WriterType const wtype)
 {
   /* Write zero size */
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   int handle;
   {
     Writer w;
@@ -765,7 +765,7 @@ static void test11(WriterType const wtype)
   }
   close_file(wtype, handle);
 
-  int buf[ARRAY_SIZE(expected)];
+  int32_t buf[ARRAY_SIZE(expected)];
   read_file(wtype, buf, 0, ARRAY_SIZE(buf), handle);
   delete_file(wtype, handle);
 }
@@ -773,21 +773,21 @@ static void test11(WriterType const wtype)
 static void test12(WriterType const wtype)
 {
   /* Write beyond expected end */
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   write_mul(wtype, expected, ARRAY_SIZE(expected), 0);
 }
 
 static void test12b(WriterType const wtype)
 {
   /* Write beyond expected end (non-zero) */
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   write_mul(wtype, expected, ARRAY_SIZE(expected), 1);
 }
 
 static void test13(WriterType const wtype)
 {
   /* Write less than expected */
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   write_mul(wtype, expected, ARRAY_SIZE(expected),
             ARRAY_SIZE(expected) + TailLen);
 }
