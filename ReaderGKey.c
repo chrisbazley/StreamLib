@@ -47,7 +47,9 @@
 /* Local headers */
 #include "Internal/StreamMisc.h"
 #include "ReaderGKey.h"
+#ifndef STREAMLIB_NO_STDIO
 #include "ReaderRaw.h"
+#endif
 
 enum {
   BUFFER_SIZE = 256, /* No. of bytes to decompress at a time */
@@ -376,6 +378,7 @@ bool reader_gkey_init_from(Reader *const reader,
   return true;
 }
 
+#ifndef STREAMLIB_NO_STDIO
 bool reader_gkey_init(Reader *const reader, unsigned int const history_log_2,
                       FILE *const in)
 {
@@ -405,3 +408,4 @@ bool reader_gkey_init(Reader *const reader, unsigned int const history_log_2,
 
   return success;
 }
+#endif /* STREAMLIB_NO_STDIO */

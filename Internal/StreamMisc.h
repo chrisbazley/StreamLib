@@ -54,13 +54,13 @@ History:
 #if defined(DEBUG_VERBOSE_OUTPUT) && defined (DEBUG_OUTPUT)
 #define DEBUG_VERBOSEF(...) if (1) fprintf(stderr, __VA_ARGS__)
 #else
-#define DEBUG_VERBOSEF(...) if (0) fprintf(stderr, __VA_ARGS__)
+#define DEBUG_VERBOSEF(...) ((void)0)
 #endif /* DEBUG_VERBOSE_OUTPUT && DEBUG_OUTPUT */
 
 #ifdef DEBUG_OUTPUT
 #define DEBUGF(...) if (1) fprintf(stderr, __VA_ARGS__)
 #else
-#define DEBUGF(...) if (0) fprintf(stderr, __VA_ARGS__)
+#define DEBUGF(...) ((void)0)
 #endif /* DEBUG_OUTPUT */
 
 #endif /* USE_CBDEBUG */

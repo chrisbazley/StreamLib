@@ -210,3 +210,32 @@ jobs:
         run: cmake --build build-tcc --parallel 2
       - name: Test
         run: ctest --test-dir build-tcc --no-tests=error --output-on-failure
+
+  sdcc:
+    name: SDCC Z80 streams
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: chrisbazley/strb_t/.github/actions/setup-sdcc@69038d6d0b36c71e002111fc95a8b3ccf9bced9b # r17429 snapshot
+
+      - name: Configure, build and test
+        env:
+          CFLAGS: -mz80 --enable-warning 378
+        run: |
+          cmake -S . -B build-sdcc -DCMAKE_SYSTEM_NAME=Generic \
+            -DCMAKE_SYSTEM_PROCESSOR=z80 -DCMAKE_C_COMPILER=sdcc \
+            -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DUSE_OPTIONAL=ON
+          cmake --build build-sdcc --parallel 2
+          ctest --test-dir build-sdcc --output-on-failure
+
+      - name: Upload simulator logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: streamlib-sdcc-z80
+          path: |
+            build-sdcc/tests/*-output.log
+            build-sdcc/tests/*-simulator.log
+            build-sdcc/tests/*.map
+          if-no-files-found: ignore

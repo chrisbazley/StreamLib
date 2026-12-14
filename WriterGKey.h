@@ -58,6 +58,7 @@ bool writer_gkey_init_from(Writer * /*writer*/, unsigned int /*history_log_2*/,
  *          lack of free memory.
  */
 
+#ifndef STREAMLIB_NO_STDIO
 bool writer_gkey_init(Writer * /*writer*/, unsigned int /*history_log_2*/,
                       long int /*min_size*/, FILE * /*out*/);
 /*
@@ -69,5 +70,6 @@ bool writer_gkey_init(Writer * /*writer*/, unsigned int /*history_log_2*/,
  * Returns: true if successful, otherwise false. Can only fail because of
  *          lack of free memory.
  */
+#endif /* STREAMLIB_NO_STDIO */
 
 #endif /* WriterGKey_h */

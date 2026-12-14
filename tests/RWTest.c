@@ -10,16 +10,19 @@
 
 /* ISO library headers */
 #include <limits.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
 /* StreamLib headers */
 #include "ReaderGKey.h"
 #include "ReaderMem.h"
-#include "ReaderRaw.h"
 #include "WriterGKey.h"
 #include "WriterMem.h"
+#ifndef STREAMLIB_NO_STDIO
+#include "ReaderRaw.h"
 #include "WriterRaw.h"
+#endif
 #ifdef ACORN_FLEX
 #include "ReaderFlex.h"
 #include "WriterFlex.h"
@@ -29,10 +32,20 @@
 #include "Tests.h"
 
 enum {
+#ifdef STREAMLIB_NO_STDIO
+  MaxHistoryLog2 = 11,
+#else
   MaxHistoryLog2 = 12,
+#endif
   RandomSeed = 0x5eed,
+#if SIZE_MAX < 65536UL
+  /* Leave room for the stream state and buffers on a 16-bit target. */
+  DataSize = 1024,
+  MaxChunkSize = 64
+#else
   DataSize = 65536,
   MaxChunkSize = 1024
+#endif
 };
 
 /* Exercise any compatible pair of initialized streams. Destroying the writer
@@ -49,7 +62,7 @@ static void test_random_data(Writer *const writer,
   srand(RandomSeed);
 
   for (size_t done = 0; done < DataSize; done += chunk_size) {
-    chunk_size = 1 + (size_t)rand() % (1 + MaxChunkSize);
+    chunk_size = 1 + (size_t)rand() % MaxChunkSize;
     if (chunk_size > DataSize - done) {
       chunk_size = DataSize - done;
     }
@@ -71,7 +84,7 @@ static void test_random_data(Writer *const writer,
   srand(RandomSeed);
   
   for (size_t done = 0; done < DataSize; done += chunk_size) {
-    chunk_size = 1 + (size_t)rand() % (1 + MaxChunkSize);
+    chunk_size = 1 + (size_t)rand() % MaxChunkSize;
     if (chunk_size > DataSize - done) {
       chunk_size = DataSize - done;
     }
@@ -90,6 +103,7 @@ static void test_random_data(Writer *const writer,
   reader_destroy(&reader);
 }
 
+#ifndef STREAMLIB_NO_STDIO
 static void init_raw_reader(Reader *const reader, void *const stream,
                             const unsigned int history_log2)
 {
@@ -105,13 +119,6 @@ static void init_gkey_reader(Reader *const reader, void *const stream,
   FILE *const file = stream;
   assert(!fseek(file, 0, SEEK_SET));
   assert(reader_gkey_init(reader, history_log2, file));
-}
-
-static void init_mem_reader(Reader *const reader, void *const stream,
-                            const unsigned int history_log2)
-{
-  NOT_USED(history_log2);
-  assert(reader_mem_init(reader, stream, DataSize));
 }
 
 static void test_raw(void)
@@ -139,6 +146,51 @@ static void test_gkey(void)
 
     assert(!fclose(&*file));
   }
+}
+#else /* STREAMLIB_NO_STDIO */
+typedef struct {
+  unsigned char *buffer;
+  Writer sink;
+  Reader source;
+} GKeyMemoryStream;
+
+static void init_gkey_reader(Reader *const reader, void *const stream,
+                             const unsigned int history_log2)
+{
+  GKeyMemoryStream *const memory = stream;
+  long const length = writer_destroy(&memory->sink);
+  assert(length > 0);
+  assert((unsigned long)length <= SIZE_MAX);
+  assert(reader_mem_init(&memory->source, memory->buffer, (size_t)length));
+  assert(reader_gkey_init_from(reader, history_log2, &memory->source));
+}
+
+static void test_gkey(void)
+{
+  /* The same round trip, using a memory-backed stream instead of tmpfile(). */
+  enum { CompressedCapacity = 2 * DataSize + 16 };
+  _Optional unsigned char *const buffer = malloc(CompressedCapacity);
+  assert(buffer != NULL);
+  GKeyMemoryStream memory;
+  memory.buffer = &*buffer;
+
+  for (unsigned int history_log2 = 0; history_log2 < MaxHistoryLog2; ++history_log2) {
+    Writer writer;
+    assert(writer_mem_init(&memory.sink, memory.buffer, CompressedCapacity));
+    assert(writer_gkey_init_from(&writer, history_log2, 0, &memory.sink));
+    test_random_data(&writer, init_gkey_reader, &memory, history_log2);
+    reader_destroy(&memory.source);
+  }
+
+  free(buffer);
+}
+#endif /* STREAMLIB_NO_STDIO */
+
+static void init_mem_reader(Reader *const reader, void *const stream,
+                            const unsigned int history_log2)
+{
+  NOT_USED(history_log2);
+  assert(reader_mem_init(reader, stream, DataSize));
 }
 
 static void test_mem(void)
@@ -180,7 +232,9 @@ void ReaderWriter_tests(void)
     const char *test_name;
     void (*test_func)(void);
   } tests[] = {
+#ifndef STREAMLIB_NO_STDIO
     {"Write raw and read back", test_raw},
+#endif
     {"Write compressed and read back", test_gkey},
     {"Write to memory and read back", test_mem},
 #ifdef ACORN_FLEX
@@ -189,8 +243,9 @@ void ReaderWriter_tests(void)
   };
 
   for (size_t i = 0; i < ARRAY_SIZE(tests); ++i) {
-    printf("Test %zu/%zu : %s\n", 1 + i, ARRAY_SIZE(tests),
-           tests[i].test_name);
+    printf("Test %zu/", 1 + i);
+    printf("%zu : ", ARRAY_SIZE(tests));
+    puts(tests[i].test_name);
 
     Fortify_EnterScope();
     tests[i].test_func();

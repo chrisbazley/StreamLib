@@ -37,6 +37,7 @@ History:
 /* Local header files */
 #include "Reader.h"
 
+#ifndef STREAMLIB_NO_STDIO
 bool reader_gkey_init(Reader * /*reader*/, unsigned int /*history_log_2*/,
                       FILE * /*in*/);
 /*
@@ -48,6 +49,7 @@ bool reader_gkey_init(Reader * /*reader*/, unsigned int /*history_log_2*/,
  * Returns: true if successful, otherwise false. Can only fail because of
  *          lack of free memory.
  */
+#endif /* STREAMLIB_NO_STDIO */
 
 bool reader_gkey_init_from(Reader * /*reader*/, unsigned int /*history_log_2*/,
                            Reader * /*in*/);

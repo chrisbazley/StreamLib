@@ -29,12 +29,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* GKeyLib headers */
+#ifndef STREAMLIB_NO_STDIO
+/* File-backed test dependencies */
 #include "GKeyComp.h"
-
-/* StreamLib headers */
 #include "ReaderGKey.h"
 #include "ReaderRaw.h"
+#endif
+
+/* StreamLib headers */
 #ifdef ACORN_FLEX
 #include "ReaderFlex.h"
 #endif
@@ -62,7 +64,12 @@ typedef enum {
   READERTYPE_FLEX,
 #endif
   READERTYPE_MEM,
-  READERTYPE_COUNT
+  READERTYPE_COUNT,
+#ifdef STREAMLIB_NO_STDIO
+  READERTYPE_FIRST = READERTYPE_MEM
+#else
+  READERTYPE_FIRST = READERTYPE_RAW
+#endif
 } ReaderType;
 
 #ifdef ACORN_FLEX
@@ -70,6 +77,7 @@ static void *anchor;
 #endif
 static _Optional char *buffer;
 static size_t buffer_size;
+#ifndef STREAMLIB_NO_STDIO
 static _Optional FILE *f;
 static char file_name[L_tmpnam];
 
@@ -80,11 +88,13 @@ static void make_tmp_name(void)
     abort();
   }
 }
+#endif
 
 static void make_file(ReaderType const rtype, const void *const data,
                       size_t size, size_t const nmemb)
 {
   switch (rtype) {
+#ifndef STREAMLIB_NO_STDIO
   case READERTYPE_RAW:
     make_tmp_name();
     f = fopen(file_name, "wb");
@@ -149,6 +159,7 @@ static void make_file(ReaderType const rtype, const void *const data,
     f = freopen(file_name, "rb", gkey_stream);
     assert(f != NULL);
     break;
+#endif
 
 #ifdef ACORN_FLEX
   case READERTYPE_FLEX:
@@ -188,6 +199,7 @@ static void make_file_from_string(ReaderType const rtype,
 static void rewind_file(ReaderType const rtype)
 {
   switch (rtype) {
+#ifndef STREAMLIB_NO_STDIO
   case READERTYPE_RAW:
   case READERTYPE_GKEY:
     assert(f);
@@ -195,6 +207,7 @@ static void rewind_file(ReaderType const rtype)
     clearerr(stream);
     assert(!fseek(stream, 0L, SEEK_SET));
     break;
+#endif
 
 #ifdef ACORN_FLEX
   case READERTYPE_FLEX:
@@ -211,6 +224,7 @@ static void rewind_file(ReaderType const rtype)
 static void delete_file(ReaderType const rtype)
 {
   switch (rtype) {
+#ifndef STREAMLIB_NO_STDIO
   case READERTYPE_RAW:
   case READERTYPE_GKEY:
     assert(f);
@@ -218,6 +232,7 @@ static void delete_file(ReaderType const rtype)
     remove(file_name);
     f = NULL;
     break;
+#endif
 
 #ifdef ACORN_FLEX
   case READERTYPE_FLEX:
@@ -240,6 +255,7 @@ static void delete_file(ReaderType const rtype)
 static void init_reader(ReaderType const rtype, Reader *const r)
 {
   switch (rtype) {
+#ifndef STREAMLIB_NO_STDIO
   case READERTYPE_RAW:
     assert(f);
     reader_raw_init(r, &*f);
@@ -249,6 +265,7 @@ static void init_reader(ReaderType const rtype, Reader *const r)
     assert(f);
     assert(reader_gkey_init(r, HistoryLog2, &*f));
     break;
+#endif
 
 #ifdef ACORN_FLEX
   case READERTYPE_FLEX:
@@ -980,6 +997,7 @@ static void test22(ReaderType const rtype)
 
   reader_destroy(&r);
 
+#ifndef STREAMLIB_NO_STDIO
   if (rtype == READERTYPE_RAW) {
     rewind_file(rtype);
     assert(f);
@@ -995,6 +1013,7 @@ static void test22(ReaderType const rtype)
     /* End of C library-dependent code */
     assert(!feof(stream));
   }
+#endif
 
   delete_file(rtype);
 }
@@ -1025,6 +1044,7 @@ static void test23(ReaderType const rtype)
   /* End of C library-dependent code */
   reader_destroy(&r);
 
+#ifndef STREAMLIB_NO_STDIO
   if (rtype == READERTYPE_RAW) {
     rewind_file(rtype);
     assert(f);
@@ -1042,6 +1062,7 @@ static void test23(ReaderType const rtype)
 #endif
     /* End of C library-dependent code */
   }
+#endif
 
   delete_file(rtype);
 }
@@ -1062,6 +1083,7 @@ static void test24(ReaderType const rtype)
 
   reader_destroy(&r);
 
+#ifndef STREAMLIB_NO_STDIO
   if (rtype == READERTYPE_RAW) {
     rewind_file(rtype);
     assert(f);
@@ -1076,6 +1098,7 @@ static void test24(ReaderType const rtype)
     /* End of C library-dependent code */
     assert(!feof(stream));
   }
+#endif
 
   delete_file(rtype);
 }
@@ -1128,6 +1151,7 @@ static void test26(ReaderType const rtype)
   /* End of C library-dependent code */
   reader_destroy(&r);
 
+#ifndef STREAMLIB_NO_STDIO
   if (rtype == READERTYPE_RAW) {
     rewind_file(rtype);
     assert(f);
@@ -1145,6 +1169,7 @@ static void test26(ReaderType const rtype)
 #endif
     /* End of C library-dependent code */
   }
+#endif
 
   delete_file(rtype);
 }
@@ -1312,12 +1337,15 @@ static const char *rtype_to_string(ReaderType const rtype)
 {
   const char *s;
   switch (rtype) {
+#ifndef STREAMLIB_NO_STDIO
   case READERTYPE_RAW:
     s = "Raw";
     break;
   case READERTYPE_GKEY:
     s = "GKey";
     break;
+#endif
+
 #ifdef ACORN_FLEX
   case READERTYPE_FLEX:
     s = "Flex";
@@ -1373,11 +1401,13 @@ void Reader_tests(void)
   };
 
   for (size_t count = 0; count < ARRAY_SIZE(unit_tests); count++) {
-    for (ReaderType rtype = READERTYPE_RAW; rtype < READERTYPE_COUNT;
+    for (ReaderType rtype = READERTYPE_FIRST; rtype < READERTYPE_COUNT;
          rtype = (ReaderType)(rtype + 1)) {
 
-      printf("Test %zu/%zu : %s (%s)\n", 1 + count, ARRAY_SIZE(unit_tests),
-             unit_tests[count].test_name, rtype_to_string(rtype));
+      printf("Test %zu/", 1 + count);
+      printf("%zu : ", ARRAY_SIZE(unit_tests));
+      printf("%s (", unit_tests[count].test_name);
+      printf("%s)\n", rtype_to_string(rtype));
 
       Fortify_EnterScope();
 
