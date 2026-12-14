@@ -244,3 +244,12 @@ Christopher Bazley
 Email: mailto:cs99cjb@gmail.com
 
 WWW:   http://starfighter.acornarcade.com/mysite/
+
+### SDCC
+
+The main CI workflow builds StreamLib with SDCC for Z80, with `_Optional`
+enabled. It runs the existing reader, null-reader, writer, interoperability
+and compressed-size tests under uCsim. The SDCC build omits the `FILE *`
+wrappers and file-backed test cases because its C library does not provide
+file streams. The GKey round trip uses memory-backed streams, and the
+compression tests limit history sizes to fit the simulator's heap.

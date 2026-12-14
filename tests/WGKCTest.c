@@ -32,7 +32,14 @@
 #include "Tests.h"
 
 enum {
+#ifdef __SDCC
+  /* The first case has three live compressors; the second has two. */
+  MaxHistoryLog2 = 9,
+  MaxHistoryLog2WithMinSize = 10,
+#else
   MaxHistoryLog2 = 12,
+  MaxHistoryLog2WithMinSize = MaxHistoryLog2,
+#endif
   LongDataSize = 1024,
   MinSize = LongDataSize + 999,
 };
@@ -66,7 +73,8 @@ static void test1(void)
     assert(writer_destroy(&gkc_min) == LongDataSize);
     assert(writer_destroy(&gkey) == LongDataSize);
 
-    printf("History log2 %u, output size %ld\n", hist_log2, out_size);
+    assert(out_size > 0);
+    printf("Checked history log2 %u\n", hist_log2);
 
     assert(writer_destroy(&null) == out_size);
     assert(out_size == out_size_with_min);
@@ -82,7 +90,7 @@ static void test2(void)
     "PLEASE DO NOT BEND / BITTE NICHT BIEGEN / NE PAS PLIER";
   size_t const len = strlen(string);
 
-  for (unsigned int hist_log2 = 0; hist_log2 <= MaxHistoryLog2; hist_log2++) {
+  for (unsigned int hist_log2 = 0; hist_log2 <= MaxHistoryLog2WithMinSize; hist_log2++) {
     writer_null_init(&null);
     assert(writer_gkey_init_from(&gkey, hist_log2, MinSize, &null));
     assert(writer_gkc_init_with_min(&gkc, hist_log2, MinSize, &out_size));
@@ -98,7 +106,8 @@ static void test2(void)
     assert(writer_destroy(&gkc) == LongDataSize);
     assert(writer_destroy(&gkey) == LongDataSize);
 
-    printf("History log2 %u, output size %ld\n", hist_log2, out_size);
+    assert(out_size > 0);
+    printf("Checked history log2 %u\n", hist_log2);
 
     assert(writer_destroy(&null) == out_size);
   }
@@ -115,8 +124,9 @@ void WriterGKC_tests(void)
   };
 
   for (size_t count = 0; count < ARRAY_SIZE(unit_tests); count++) {
-    printf("Test %zu/%zu : %s\n", 1 + count, ARRAY_SIZE(unit_tests),
-           unit_tests[count].test_name);
+    printf("Test %zu/", 1 + count);
+    printf("%zu : ", ARRAY_SIZE(unit_tests));
+    puts(unit_tests[count].test_name);
 
     Fortify_EnterScope();
 

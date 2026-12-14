@@ -24,6 +24,11 @@
 
 #include <stddef.h>
 
+#ifdef __SDCC
+/* The shared simulator runtime supplies abort(). */
+_Noreturn void abort(void);
+#endif
+
 /* Flex's void ** API requires unqualified void * anchors, including empty
    anchors. Name their intentional null value explicitly. */
 #define FLEX_NULL ((void *)NULL)

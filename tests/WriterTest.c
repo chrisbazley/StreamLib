@@ -30,13 +30,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* GKeyLib headers */
+#ifndef STREAMLIB_NO_STDIO
+/* File-backed test dependencies */
 #include "GKeyDecomp.h"
+#include "WriterGKey.h"
+#include "WriterRaw.h"
+#endif
 
 /* StreamLib headers */
 #include "WriterGKC.h"
-#include "WriterGKey.h"
-#include "WriterRaw.h"
 #ifdef ACORN_FLEX
 #include "WriterFlex.h"
 #endif
@@ -71,32 +73,52 @@ typedef enum {
   WRITERTYPE_MEM,
   WRITERTYPE_HEAP,
   WRITERTYPE_NULL,
-  WRITERTYPE_COUNT
+  WRITERTYPE_COUNT,
+#ifdef STREAMLIB_NO_STDIO
+  WRITERTYPE_FIRST = WRITERTYPE_GKC
+#else
+  WRITERTYPE_FIRST = WRITERTYPE_RAW
+#endif
 } WriterType;
 
+#ifdef ACORN_FLEX
 static void *anchors[NumberOfWriters];
+#endif
 static _Optional void *buffers[NumberOfWriters];
-static _Optional FILE *files[NumberOfWriters];
 static int wnum = 0;
-static char file_names[NumberOfWriters][L_tmpnam];
 static long int out_size;
+
+#ifndef STREAMLIB_NO_STDIO
+static _Optional FILE *files[NumberOfWriters];
+static char file_names[NumberOfWriters][L_tmpnam];
+
+static void make_tmp_name(char name[L_tmpnam])
+{
+  if (tmpnam(name) == NULL) {
+    fputs("Failed to generate temporary filename\n", stderr);
+    abort();
+  }
+}
+#endif
 
 static void close_file(WriterType const wtype, int const handle)
 {
   printf("Closing file with handle %d\n", handle);
   assert(handle >= 0);
   assert(handle < NumberOfWriters);
-  _Optional FILE *const fh = files[handle];
 
   switch (wtype) {
+#ifndef STREAMLIB_NO_STDIO
   case WRITERTYPE_RAW:
-  case WRITERTYPE_GKEY:
+  case WRITERTYPE_GKEY: {
+    _Optional FILE *const fh = files[handle];
     assert(fh);
     if (fclose(&*fh)) {
       perror("fclose failed");
     }
     files[handle] = NULL;
-    break;
+  } break;
+#endif
 
 #ifdef ACORN_FLEX
   case WRITERTYPE_FLEX:
@@ -120,10 +142,12 @@ static void delete_file(WriterType const wtype, int const handle)
   assert(handle < NumberOfWriters);
 
   switch (wtype) {
+#ifndef STREAMLIB_NO_STDIO
   case WRITERTYPE_RAW:
   case WRITERTYPE_GKEY:
     remove(file_names[handle]);
     break;
+#endif
 
 #ifdef ACORN_FLEX
   case WRITERTYPE_FLEX:
@@ -268,6 +292,7 @@ static void read_file(WriterType const wtype, void *const data, size_t size,
          handle);
 
   switch (wtype) {
+#ifndef STREAMLIB_NO_STDIO
   case WRITERTYPE_RAW: {
     _Optional FILE *const f = fopen(file_names[handle], "rb");
     if (f == NULL)
@@ -325,6 +350,7 @@ static void read_file(WriterType const wtype, void *const data, size_t size,
     gkeydecomp_destroy(decomp);
     assert(!fclose(&*f));
   } break;
+#endif
 
 #ifdef ACORN_FLEX
   case WRITERTYPE_FLEX:
@@ -359,14 +385,6 @@ static void read_file(WriterType const wtype, void *const data, size_t size,
   }
 }
 
-static void make_tmp_name(char name[L_tmpnam])
-{
-  if (tmpnam(name) == NULL) {
-    fputs("Failed to generate temporary filename\n", stderr);
-    abort();
-  }
-}
-
 static int open_file(WriterType const wtype, long int const min_size)
 {
   assert(wnum >= 0);
@@ -374,6 +392,7 @@ static int open_file(WriterType const wtype, long int const min_size)
   printf("Opening file of size %ld\n", min_size);
 
   switch (wtype) {
+#ifndef STREAMLIB_NO_STDIO
   case WRITERTYPE_RAW:
     make_tmp_name(file_names[wnum]);
     assert(files[wnum] == NULL);
@@ -387,6 +406,7 @@ static int open_file(WriterType const wtype, long int const min_size)
     files[wnum] = fopen(file_names[wnum], "wb");
     assert(files[wnum] != NULL);
     break;
+#endif
 
 #ifdef ACORN_FLEX
   case WRITERTYPE_FLEX:
@@ -434,19 +454,22 @@ static bool init_writer(WriterType const wtype, Writer *const w,
   assert(handle < NumberOfWriters);
   printf("Init writer with size %ld and handle %d\n", min_size, handle);
 
-  _Optional FILE *const fh = files[handle];
   _Optional char *const bh = buffers[handle];
 
   switch (wtype) {
-  case WRITERTYPE_RAW:
+#ifndef STREAMLIB_NO_STDIO
+  case WRITERTYPE_RAW: {
+    _Optional FILE *const fh = files[handle];
     assert(fh);
     writer_raw_init(w, &*fh);
-    break;
+  } break;
 
-  case WRITERTYPE_GKEY:
+  case WRITERTYPE_GKEY: {
+    _Optional FILE *const fh = files[handle];
     assert(fh);
     success = writer_gkey_init(w, HistoryLog2, min_size, &*fh);
-    break;
+  } break;
+#endif
 
   case WRITERTYPE_GKC:
     out_size = LONG_MIN;
@@ -512,10 +535,16 @@ static void destroy_and_check(WriterType const wtype, Writer *const w,
 static void test1(WriterType const wtype)
 {
   /* Init/term */
+#ifdef __SDCC
+  /* Five GKC writers do not fit in the simulator runtime's 4 KiB heap. */
+  const size_t num_writers = wtype == WRITERTYPE_GKC ? 2 : NumberOfWriters;
+#else
+  const size_t num_writers = NumberOfWriters;
+#endif
   Writer w[NumberOfWriters];
   int handles[NumberOfWriters];
 
-  for (size_t i = 0; i < ARRAY_SIZE(w); i++) {
+  for (size_t i = 0; i < num_writers; i++) {
     handles[i] = open_file_and_init_writer(wtype, &w[i], 0);
 
     assert(!writer_ferror(&w[i]));
@@ -524,7 +553,7 @@ static void test1(WriterType const wtype)
 
   printf("All init complete\n");
 
-  for (size_t i = 0; i < ARRAY_SIZE(w); i++) {
+  for (size_t i = 0; i < num_writers; i++) {
     assert(writer_destroy(&w[i]) == 0);
 
     close_file(wtype, handles[i]);
@@ -640,7 +669,7 @@ static void test5(WriterType const wtype)
 static void test8(WriterType const wtype)
 {
   /* Write one */
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   int handle;
   {
     Writer w;
@@ -657,7 +686,7 @@ static void test8(WriterType const wtype)
   close_file(wtype, handle);
 
   if (!discards_writes(wtype)) {
-    int buf[ARRAY_SIZE(expected)];
+    int32_t buf[ARRAY_SIZE(expected)];
     read_file(wtype, buf, sizeof(buf[0]), ARRAY_SIZE(buf), handle);
     delete_file(wtype, handle);
 
@@ -667,7 +696,7 @@ static void test8(WriterType const wtype)
   }
 }
 
-static void write_mul(WriterType const wtype, const int *const expected,
+static void write_mul(WriterType const wtype, const int32_t *const expected,
                       size_t const nelems, size_t min_size)
 {
   int handle;
@@ -698,7 +727,7 @@ static void write_mul(WriterType const wtype, const int *const expected,
       min_size = nelems;
     }
 
-    int buf[4 + TailLen];
+    int32_t buf[4 + TailLen];
     assert(min_size <= ARRAY_SIZE(buf));
     assert(nelems <= ARRAY_SIZE(buf));
     read_file(wtype, buf, sizeof(buf[0]), min_size > nelems ? min_size : nelems,
@@ -718,14 +747,14 @@ static void write_mul(WriterType const wtype, const int *const expected,
 static void test9(WriterType const wtype)
 {
   /* Write multiple */
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   write_mul(wtype, expected, ARRAY_SIZE(expected), ARRAY_SIZE(expected));
 }
 
 static void test10(WriterType const wtype)
 {
   /* Write zero */
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   int handle;
   {
     Writer w;
@@ -741,7 +770,7 @@ static void test10(WriterType const wtype)
   }
   close_file(wtype, handle);
 
-  int buf[ARRAY_SIZE(expected)];
+  int32_t buf[ARRAY_SIZE(expected)];
   read_file(wtype, buf, sizeof(buf[0]), 0, handle);
   delete_file(wtype, handle);
 }
@@ -749,7 +778,7 @@ static void test10(WriterType const wtype)
 static void test11(WriterType const wtype)
 {
   /* Write zero size */
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   int handle;
   {
     Writer w;
@@ -765,7 +794,7 @@ static void test11(WriterType const wtype)
   }
   close_file(wtype, handle);
 
-  int buf[ARRAY_SIZE(expected)];
+  int32_t buf[ARRAY_SIZE(expected)];
   read_file(wtype, buf, 0, ARRAY_SIZE(buf), handle);
   delete_file(wtype, handle);
 }
@@ -773,21 +802,21 @@ static void test11(WriterType const wtype)
 static void test12(WriterType const wtype)
 {
   /* Write beyond expected end */
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   write_mul(wtype, expected, ARRAY_SIZE(expected), 0);
 }
 
 static void test12b(WriterType const wtype)
 {
   /* Write beyond expected end (non-zero) */
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   write_mul(wtype, expected, ARRAY_SIZE(expected), 1);
 }
 
 static void test13(WriterType const wtype)
 {
   /* Write less than expected */
-  static const int expected[] = {1232, -24243443, 0, -13};
+  static const int32_t expected[] = {1232, -24243443, 0, -13};
   write_mul(wtype, expected, ARRAY_SIZE(expected),
             ARRAY_SIZE(expected) + TailLen);
 }
@@ -1126,6 +1155,7 @@ static void test22(WriterType const wtype)
     destroy_and_check(wtype, &w, 1);
   }
 
+#ifndef STREAMLIB_NO_STDIO
   if (wtype == WRITERTYPE_RAW) {
     _Optional FILE *const fh = files[handle];
     assert(fh);
@@ -1140,6 +1170,7 @@ static void test22(WriterType const wtype)
 #endif
     /* End of C library-dependent code */
   }
+#endif
 
   close_file(wtype, handle);
   delete_file(wtype, handle);
@@ -1210,6 +1241,7 @@ static void test24(WriterType const wtype)
     destroy_and_check(wtype, &w, 1);
   }
 
+#ifndef STREAMLIB_NO_STDIO
   if (wtype == WRITERTYPE_RAW) {
     _Optional FILE *const fh = files[handle];
     assert(fh);
@@ -1223,6 +1255,7 @@ static void test24(WriterType const wtype)
 #endif
     /* End of C library-dependent code */
   }
+#endif
 
   close_file(wtype, handle);
   delete_file(wtype, handle);
@@ -1529,16 +1562,22 @@ void Writer_tests(void)
   /* Due to a static initialization bug in gcc, zero-initialization
      doesn't happen. Any other static initializer would be wrong. */
   for (size_t i = 0; i < NumberOfWriters; ++i) {
+#ifdef ACORN_FLEX
     anchors[i] = FLEX_NULL;
+#endif
     buffers[i] = NULL;
+#ifndef STREAMLIB_NO_STDIO
     files[i] = NULL;
+#endif
   }
 
   for (size_t count = 0; count < ARRAY_SIZE(unit_tests); count++) {
-    for (WriterType wtype = WRITERTYPE_RAW; wtype < WRITERTYPE_COUNT;
+    for (WriterType wtype = WRITERTYPE_FIRST; wtype < WRITERTYPE_COUNT;
          wtype = (WriterType)(wtype + 1)) {
-      printf("Test %zu/%zu : %s (%s)\n", 1 + count, ARRAY_SIZE(unit_tests),
-             unit_tests[count].test_name, wtype_to_string(wtype));
+      printf("Test %zu/", 1 + count);
+      printf("%zu : ", ARRAY_SIZE(unit_tests));
+      printf("%s (", unit_tests[count].test_name);
+      printf("%s)\n", wtype_to_string(wtype));
 
       Fortify_EnterScope();
       wnum = 0;

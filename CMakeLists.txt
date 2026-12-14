@@ -67,7 +67,7 @@ set(CMAKE_XCODE_ATTRIBUTE_RUN_CLANG_STATIC_ANALYZER "YES")
 if(MSVC)
     # MSVC equivalent of -Wall -Wextra is /W4
     add_compile_options(/W4 /wd4200 /wd4996 /wd4130)
-else()
+elseif(NOT CMAKE_C_COMPILER_ID STREQUAL "SDCC")
     # For GCC and Clang
     add_compile_options(-Wall -Wextra -Wsign-compare -pedantic)
 endif()
@@ -75,6 +75,8 @@ endif()
 if(WARNINGS_AS_ERRORS AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     if(MSVC)
         add_compile_options(/WX)
+    elseif(CMAKE_C_COMPILER_ID STREQUAL "SDCC")
+        add_compile_options(--Werror)
     else()
         add_compile_options(-Werror)
         if(USE_OPTIONAL)
@@ -111,15 +113,21 @@ if(ENABLE_CLANG_TIDY AND CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
     message(STATUS "_Optional static analysis enabled")
 endif()
 
-set(SOURCES Reader.c ReaderRaw.c ReaderGKey.c ReaderMem.c ReaderNull.c
+set(SOURCES Reader.c ReaderGKey.c ReaderMem.c ReaderNull.c
              ReaderChar.c Reader16.c Reader32.c ReaderSeek.c
-             Writer.c WriterRaw.c WriterGKey.c WriterMem.c WriterNull.c
+             Writer.c WriterGKey.c WriterMem.c WriterNull.c
              WriterHeap.c WriterGKC.c WriterChar.c Writer16.c Writer32.c WriterSeek.c)
+if(NOT CMAKE_C_COMPILER_ID STREQUAL "SDCC")
+    list(APPEND SOURCES ReaderRaw.c WriterRaw.c)
+endif()
 file(GLOB PUBLIC_HEADERS "*.h")
 file(GLOB PRIVATE_HEADERS "Internal/*.h")
 
 add_library(Stream STATIC ${SOURCES} ${PUBLIC_HEADERS} ${PRIVATE_HEADERS})
 target_link_libraries(Stream PRIVATE GKey CBUtil)
+if(CMAKE_C_COMPILER_ID STREQUAL "SDCC")
+    target_compile_definitions(Stream PUBLIC STREAMLIB_NO_STDIO)
+endif()
 
 if(USE_FLEX)
     target_sources(Stream PRIVATE ReaderFlex.c WriterFlex.c)
@@ -139,7 +147,7 @@ set_target_properties(Stream PROPERTIES
 target_include_directories(Stream PUBLIC .)
 
 target_compile_definitions(Stream PRIVATE
-    $<$<CONFIG:Debug>:DEBUG_OUTPUT>
+    $<$<AND:$<CONFIG:Debug>,$<NOT:$<C_COMPILER_ID:SDCC>>>:DEBUG_OUTPUT>
 )
 
 install(TARGETS Stream

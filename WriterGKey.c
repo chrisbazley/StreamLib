@@ -62,7 +62,9 @@
 /* Local headers */
 #include "Internal/StreamMisc.h"
 #include "WriterGKey.h"
+#ifndef STREAMLIB_NO_STDIO
 #include "WriterRaw.h"
+#endif
 
 enum {
   BUFFER_SIZE = 256, /* No. of bytes to compress at a time */
@@ -406,6 +408,7 @@ bool writer_gkey_init_from(Writer *const writer,
   return true;
 }
 
+#ifndef STREAMLIB_NO_STDIO
 bool writer_gkey_init(Writer *const writer, unsigned int const history_log_2,
                       long int const min_size, FILE *const out)
 {
@@ -436,3 +439,4 @@ bool writer_gkey_init(Writer *const writer, unsigned int const history_log_2,
 
   return success;
 }
+#endif /* STREAMLIB_NO_STDIO */
