@@ -29,6 +29,7 @@
   CJB: 09-Apr-25: Dogfooding the _Optional qualifier.
   CJB: 21-May-26: Explicitly convert the return value of fwrite_fn
                   to long int to silence a compiler warning.
+  CJB: 31-Dec-26: Compare byte counts with the remaining file-position range.
 */
 
 /* ISO library header files */
@@ -66,9 +67,8 @@ size_t writer_fwrite(void const *const ptr, size_t const size,
     size_t const bytes_to_write = nmemb * size;
 
     if (bytes_to_write > 0) {
-      if (bytes_to_write > (unsigned long)LONG_MAX ||
-          (unsigned long)writer->fpos >
-            (unsigned long)LONG_MAX - bytes_to_write) {
+      if (writer->fpos < 0 ||
+          bytes_to_write > (unsigned long)(LONG_MAX - writer->fpos)) {
         DEBUGF("File position or data size is too big\n");
         writer->error = 1;
       } else {

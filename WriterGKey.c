@@ -45,6 +45,7 @@
                   state, and initialise pointers with their real objects and
                   buffers instead of implicitly setting them to null.
   CJB: 28-Nov-26: Remove redundant casts of NULL to function pointer types.
+  CJB: 31-Dec-26: Omit range checks when the operand type enforces the limit.
 */
 
 /* ISO library header files */
@@ -106,10 +107,12 @@ static bool write_hdr(WriterGKeyData *const data, long int const len)
   assert(data != NULL);
   assert(len >= 0);
 
+#if LONG_MAX > INT32_MAX
   if (len > INT32_MAX) {
     DEBUGF("Bad uncompressed size %ld\n", len);
     return false;
   }
+#endif
 
   if (!writer_fwrite_int32((int32_t)len, data->state.backend)) {
     DEBUGF("Failed to write uncompressed size\n");
@@ -331,7 +334,9 @@ static size_t writer_gkey_fwrite(void const *const ptr,
     }
   }
 
+#if SIZE_MAX > LONG_MAX
   assert(bytes_to_write <= LONG_MAX);
+#endif
   long int const nwritten = write_core(ptr, (long)bytes_to_write, writer);
   assert((unsigned long)nwritten <= bytes_to_write);
   return (size_t)nwritten;
