@@ -19,6 +19,7 @@
 #include "ReaderMem.h"
 #include "WriterGKey.h"
 #include "WriterMem.h"
+#include "WriterNull.h"
 #ifndef STREAMLIB_NO_STDIO
 #include "ReaderRaw.h"
 #include "WriterRaw.h"
@@ -226,6 +227,73 @@ static void test_flex(void)
 }
 #endif
 
+/* A data source that does not require a real file of LONG_MAX bytes. */
+static size_t read_byte(void *ptr, size_t const size, Reader *const reader)
+{
+  NOT_USED(reader);
+  assert(size == 1);
+  *(unsigned char *)ptr = 1;
+  return size;
+}
+
+static void term_reader(Reader *const reader)
+{
+  NOT_USED(reader);
+}
+
+static void test_reader_position_limit(void)
+{
+  static ReaderFns const fns = {read_byte, term_reader};
+  Reader reader;
+  unsigned char buf[2] = {0};
+
+  reader_internal_init(&reader, &fns, &reader);
+  assert(!reader_fseek(&reader, LONG_MAX - 1, SEEK_SET));
+  assert(reader_fread(buf, 1, 1, &reader) == 1);
+  assert(reader_ftell(&reader) == LONG_MAX);
+  assert(!reader_ferror(&reader));
+  assert(buf[0] == 1);
+
+  buf[0] = 0;
+  assert(reader_fread(buf, 1, 1, &reader) == 0);
+  assert(reader_ferror(&reader));
+  assert(reader_ftell(&reader) == LONG_MAX);
+  assert(buf[0] == 0);
+  reader_destroy(&reader);
+
+  reader_internal_init(&reader, &fns, &reader);
+  assert(!reader_fseek(&reader, LONG_MAX - 1, SEEK_SET));
+  assert(reader_fread(buf, 1, 2, &reader) == 0);
+  assert(reader_ferror(&reader));
+  assert(reader_ftell(&reader) == LONG_MAX - 1);
+  assert(buf[0] == 0);
+  reader_destroy(&reader);
+}
+
+static void test_writer_position_limit(void)
+{
+  Writer writer;
+  unsigned char const buf[2] = {0};
+
+  writer_null_init(&writer);
+  assert(!writer_fseek(&writer, LONG_MAX - 1, SEEK_SET));
+  assert(writer_fwrite(buf, 1, 1, &writer) == 1);
+  assert(writer_ftell(&writer) == LONG_MAX);
+  assert(!writer_ferror(&writer));
+
+  assert(writer_fwrite(buf, 1, 1, &writer) == 0);
+  assert(writer_ferror(&writer));
+  assert(writer_ftell(&writer) == LONG_MAX);
+  assert(writer_destroy(&writer) == -1);
+
+  writer_null_init(&writer);
+  assert(!writer_fseek(&writer, LONG_MAX - 1, SEEK_SET));
+  assert(writer_fwrite(buf, 1, 2, &writer) == 0);
+  assert(writer_ferror(&writer));
+  assert(writer_ftell(&writer) == LONG_MAX - 1);
+  assert(writer_destroy(&writer) == -1);
+}
+
 void ReaderWriter_tests(void)
 {
   static const struct {
@@ -237,6 +305,8 @@ void ReaderWriter_tests(void)
 #endif
     {"Write compressed and read back", test_gkey},
     {"Write to memory and read back", test_mem},
+    {"Reader file position limit", test_reader_position_limit},
+    {"Writer file position limit", test_writer_position_limit},
 #ifdef ACORN_FLEX
     {"Write to Flex and read back", test_flex},
 #endif
