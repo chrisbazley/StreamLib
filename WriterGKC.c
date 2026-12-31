@@ -34,6 +34,7 @@
                   state, and initialise pointers with their real objects and
                   buffers instead of implicitly setting them to null.
   CJB: 28-Nov-26: Remove redundant casts of NULL to function pointer types.
+  CJB: 31-Dec-26: Omit range checks when the operand type enforces the limit.
 */
 
 /* ISO library header files */
@@ -168,10 +169,14 @@ static bool cleanup(Writer *const writer)
 
   flush(data);
 
-  /* Allow room for the decompressed size to be stored too */
+  /* Allow room for the decompressed size to be stored too.
+     If size_t has fewer value bits than long, even SIZE_MAX plus
+     the header length fits in long. */
+#if SIZE_MAX >= LONG_MAX
   if (data->state.params.out_size > LONG_MAX - sizeof(int32_t)) {
     return false;
   }
+#endif
   assert(data->state.out_size != NULL);
   *data->state.out_size =
     (long)sizeof(int32_t) + (long)data->state.params.out_size;
@@ -204,7 +209,9 @@ static size_t writer_gkc_fwrite(void const *const ptr,
     write_core(NULL, bytes_to_skip, writer);
   }
 
+#if SIZE_MAX > LONG_MAX
   assert(bytes_to_write <= LONG_MAX);
+#endif
   write_core(ptr, (long)bytes_to_write, writer);
   return bytes_to_write;
 }

@@ -217,16 +217,16 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: chrisbazley/strb_t/.github/actions/setup-sdcc@69038d6d0b36c71e002111fc95a8b3ccf9bced9b # r17429 snapshot
+      - uses: chrisbazley/strb_t/.github/actions/setup-sdcc@a4348b69b6594cb77a555b3077f6883da770e717 # r17695 snapshot
 
       - name: Configure, build and test
         env:
-          CFLAGS: -mz80 --std-c99 --strictaliasing --enable-warning 378
+          CFLAGS: -mz80 --std-c99 --strictaliasing --enable-warning 378 --disable-warning 110
         run: |
           sdcc --help 2>&1 | grep -F -- --strictaliasing
           cmake -S . -B build-sdcc -DCMAKE_SYSTEM_NAME=Generic \
             -DCMAKE_SYSTEM_PROCESSOR=z80 -DCMAKE_C_COMPILER=sdcc \
-            -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DUSE_OPTIONAL=ON
+            -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DUSE_OPTIONAL=ON -DWARNINGS_AS_ERRORS=ON
           cmake --build build-sdcc --parallel 2
           ctest --test-dir build-sdcc --output-on-failure
 

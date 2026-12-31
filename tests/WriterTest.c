@@ -21,7 +21,10 @@
   CJB: 28-Oct-26: Initialise the decompression input buffer and callback
                   context explicitly. Keep the input buffer alive for the
                   lifetime of the decompression parameters.
+  CJB: 31-Dec-26: Enable test assertions before including inline functions.
 */
+
+#undef NDEBUG
 
 /* ISO library headers */
 #include <inttypes.h>
