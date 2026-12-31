@@ -10,7 +10,13 @@ option(WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 include(FetchContent)
 
 FetchContent_Declare(GKey GIT_REPOSITORY https://github.com/chrisbazley/GKeyLib.git GIT_TAG main)
-FetchContent_Declare(CBUtil GIT_REPOSITORY https://github.com/chrisbazley/CBUtilLib.git GIT_TAG main)
+if(CMAKE_C_COMPILER_ID STREQUAL "SDCC")
+    # Use CBUtil's compact SDCC assertion header and matching runtime.
+    FetchContent_Declare(CBUtil GIT_REPOSITORY https://github.com/chrisbazley/CBUtilLib.git
+        GIT_TAG 69d5b1e2c53c63c2054175c48a5beb4c264d8982)
+else()
+    FetchContent_Declare(CBUtil GIT_REPOSITORY https://github.com/chrisbazley/CBUtilLib.git GIT_TAG main)
+endif()
 
 FetchContent_MakeAvailable(GKey CBUtil)
 

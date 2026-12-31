@@ -20,8 +20,6 @@
 #ifndef Tests_h
 #define Tests_h
 
-#undef NDEBUG
-
 #include <stddef.h>
 
 #ifdef __SDCC

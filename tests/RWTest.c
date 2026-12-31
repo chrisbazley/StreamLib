@@ -8,6 +8,8 @@
  * version 2.1 of the License, or (at your option) any later version.
  */
 
+#undef NDEBUG
+
 /* ISO library headers */
 #include <limits.h>
 #include <stdint.h>

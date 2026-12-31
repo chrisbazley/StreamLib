@@ -20,7 +20,10 @@
 /* History:
   CJB: 28-Oct-26: Explicitly initialise the compression callback context
                   with the output stream.
+  CJB: 31-Dec-26: Enable test assertions before including inline functions.
 */
+
+#undef NDEBUG
 
 /* ISO library headers */
 #include <limits.h>
