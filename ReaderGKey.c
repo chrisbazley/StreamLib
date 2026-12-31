@@ -32,6 +32,8 @@
                   state, and initialise pointers with their real objects and
                   buffers instead of implicitly setting them to null.
   CJB: 28-Nov-26: Remove redundant casts of NULL to function pointer types.
+  CJB: 31-Dec-26: Assert buffer bounds rather than the representability of
+                  buffer offsets as long int.
 */
 
 /* ISO library header files */
@@ -108,7 +110,6 @@ static long int read_core(_Optional char *ptr,
     assert(bytes_avail >= 0);
     assert(bytes_avail <= BUFFER_SIZE);
     DEBUG_VERBOSEF("%td bytes are available (need %ld)\n", bytes_avail, n);
-    assert(bytes_avail == (long)bytes_avail);
     const long int copy_size = n > bytes_avail ? (long)bytes_avail : n;
 
     if (copy_size) {
@@ -270,7 +271,7 @@ static size_t reader_gkey_fread(void *const ptr, size_t bytes_to_read,
       assert(data->state.out_ptr >= data->buffer.out);
       ptrdiff_t const out_buf_used = data->state.out_ptr - data->buffer.out;
       DEBUGF("%td bytes of buffer were already output\n", out_buf_used);
-      assert(out_buf_used == (long)out_buf_used);
+      assert(out_buf_used <= BUFFER_SIZE);
 
       long int const buf_start = data->state.out_total - (long)out_buf_used;
       DEBUGF("Buffer starts at offset %ld\n", buf_start);
