@@ -41,6 +41,7 @@
   CJB: 28-Nov-20: Initialize struct using compound literal assignment.
   CJB: 09-Apr-25: Dogfooding the _Optional qualifier.
   CJB: 19-May-26: Explicitly convert between size_t and long int.
+  CJB: 31-Dec-26: Compare byte counts with the remaining file-position range.
 */
 
 /* ISO library header files */
@@ -106,9 +107,8 @@ size_t reader_fread(void *ptr, size_t const size, size_t const nmemb,
       }
 
       if (bytes_to_read > 0) {
-        if (bytes_to_read > (unsigned long)LONG_MAX ||
-            (unsigned long)reader->fpos >
-              (unsigned long)LONG_MAX - bytes_to_read) {
+        if (reader->fpos < 0 ||
+            bytes_to_read > (unsigned long)(LONG_MAX - reader->fpos)) {
           DEBUGF("File position or data size is too big\n");
           reader->error = 1;
         } else {
@@ -116,8 +116,7 @@ size_t reader_fread(void *ptr, size_t const size, size_t const nmemb,
 
           assert(nbytes <= SIZE_MAX - n);
           nbytes += n;
-          assert(n <= (unsigned long)LONG_MAX);
-          assert(reader->fpos <= LONG_MAX - (long)n);
+          assert(n <= (unsigned long)(LONG_MAX - reader->fpos));
           reader->fpos += (long)n;
         }
       }

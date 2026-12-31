@@ -24,6 +24,7 @@
   CJB: 09-Apr-25: Dogfooding the _Optional qualifier.
   CJB: 29-Apr-26: Stop dereferencing a pointer of type void *.
   CJB: 21-May-26: Update assertions for writer position and size checks.
+  CJB: 31-Dec-26: Compare byte counts with the remaining file-position range.
 */
 
 /* ISO library header files */
@@ -100,8 +101,7 @@ static size_t writer_heap_fwrite(void const *ptr, size_t const size,
   WriterHeapData *const data = writer->data;
   assert(data != NULL);
   assert(writer->fpos >= 0);
-  assert(size <= (unsigned long)LONG_MAX);
-  assert(writer->fpos <= LONG_MAX - (long)size);
+  assert(size <= (unsigned long)(LONG_MAX - writer->fpos));
 
   size_t const buffer_size = data->buffer_size;
   assert(buffer_size >= (unsigned long)writer->flen);
